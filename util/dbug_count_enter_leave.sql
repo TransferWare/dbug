@@ -93,6 +93,29 @@ declare
     l_dbug_leave_calls := 0;
     l_dbug_leave_on_error_calls := 0;
   end new_object;
+
+  function count_string
+  ( p_string in varchar2
+  , p_substring in varchar2
+  )
+  return naturaln
+  is
+    l_count naturaln := 0;
+    l_start positiven := 1;
+    l_pos natural;
+  begin
+    loop      
+      l_pos := instr(p_string, p_substring, l_start);
+      if l_pos > 0
+      then
+        l_start := l_pos + length(p_substring);
+        l_count := l_count + 1;
+      else
+        exit;
+      end if;
+    end loop;
+    return l_count;
+  end count_string;
 begin
   for r in
   ( select  s.*
@@ -114,18 +137,15 @@ begin
 
     r.text := lower(r.text);
 
-    case
-      when instr(r.text, 'dbug.enter') > 0
-      then l_dbug_enter_calls := l_dbug_enter_calls + 1;      
-      when instr(r.text, 'dbug.leave_on_error') > 0
-      then l_dbug_leave_on_error_calls := l_dbug_leave_on_error_calls + 1;
-      when instr(r.text, 'dbug.leave') > 0
-      then l_dbug_leave_calls := l_dbug_leave_calls + 1;
-      else null;
-    end case;    
+    /* there may be more than one dbug.enter, dbug.leave or dbug.leave_on_error on one line */
+    l_dbug_enter_calls := l_dbug_enter_calls + count_string(r.text, 'dbug.enter');
+    l_dbug_leave_on_error_calls := l_dbug_leave_on_error_calls + count_string(r.text, 'dbug.leave_on_error;');
+    l_dbug_leave_calls := l_dbug_leave_calls + count_string(r.text, 'dbug.leave;');
   end loop;
 
   -- close
   new_object;
 end;
 /
+
+undefine 1 2 3
